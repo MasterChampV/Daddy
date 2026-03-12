@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Dad AI Assistant</title>
+<style>
+
+body{
+font-family:Arial;
+text-align:center;
+margin-top:100px;
+background:#111;
+color:white;
+}
+
+button{
+font-size:20px;
+padding:15px 30px;
+border-radius:10px;
+border:none;
+background:#4CAF50;
+color:white;
+}
+
+#response{
+margin-top:40px;
+font-size:20px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Dad AI Assistant</h1>
+
+<button onclick="startListening()">🎤 Talk</button>
+
+<div id="response">Press the mic and speak</div>
+
+<script>
+
+const recognition = new webkitSpeechRecognition();
+
+speechSynthesis.getVoices();
+function startListening(){
+recognition.start();
+}
+
+let messages = [
+{
+role:"system",
+content:"You are a helpful AI assistant that helps a dad with emails, questions, and daily tasks."
+}
+];
+recognition.onresult = async function(event){
+    let speech = event.results[0][0].transcript.toLowerCase();
+    
+    // Check for wake phrase
+    if(!speech.includes("hey dad ai")){
+        console.log("Wake word not detected");
+        return; // ignore if wake word not said
+    }
+    
+    // Remove wake word from message
+    let message = speech.replace("hey dad ai","").trim();
+    if(message === "") return;
+    
+    document.getElementById("response").innerText = "You said: " + message;
+
+    let reply = await askAI(message);
+    document.getElementById("response").innerText = reply;
+    speak(reply);
+
+    messages.push({role:"assistant",content:reply});
+};
+recognition.onresult = async function(event){
+
+let speech = event.results[0][0].transcript;
+
+document.getElementById("response").innerText = "You said: " + speech;
+
+let reply = await askAI(speech);
+
+async function writeEmail(subject, body, recipient){
+    let prompt = `Write a professional email to ${recipient} with subject "${subject}" and body "${body}".`;
+    let reply = await askAI(prompt);
+    document.getElementById("response").innerText = reply;
+    speak(reply);
+    messages.push({role:"assistant", content:reply});
+}
+
+document.getElementById("response").innerText = reply;
+
+speak(reply);
+};
+
+async function askAI(message){
+
+let response = await fetch("https://api.openai.com/v1/chat/completions",{
+method:"POST",
+headers:{
+"Content-Type":"application/json",
+"Authorization":"Bearer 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"
+},
+body:JSON.stringify({
+model:"gpt-4o-mini",
+messages:[{role:"user",content:message}]
+})
+});
+
+messages.push({role:"user",content:message});
+
+let data = await response.json();
+
+return data.choices[0].message.content;
+
+}function speak(text){
+const msg = new SpeechSynthesisUtterance(text);
+msg.lang = "en-US";
+speechSynthesis.speak(msg);
+}
+
+function loadVoices(){
+const voices = speechSynthesis.getVoices();
+
+if(voices.length !== 0){
+speech.voice = voices.find(v => v.lang.includes("en")) || voices[0];
+speechSynthesis.speak(speech);
+}else{
+setTimeout(loadVoices,100);
+}
+}
+
+loadVoices();
+
+
+</script>
+
+</body>
+</html>
